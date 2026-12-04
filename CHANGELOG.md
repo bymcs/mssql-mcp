@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Fixed orphaned stdio servers pegging a CPU core at ~100% forever on Windows
+  when the client went away while the server was still starting. The first
+  write to the closed stderr raised `EPIPE`; with no `error` listener it became
+  an `uncaughtException`, whose own `console.error` failed the same way, so the
+  handler re-entered itself thousands of times per second and `shutdown()`
+  never reached `process.exit()`. The stdio transport now treats `error` on
+  `stdout`/`stderr` as a shutdown signal, skips logging once stderr is closed,
+  and forces exit if closing the connection pool takes longer than 3 seconds.
+  Reported in [#8](https://github.com/BYMCS/mssql-mcp/issues/8).
+
 ## [3.0.0] - Unreleased
 
 ### Changed
